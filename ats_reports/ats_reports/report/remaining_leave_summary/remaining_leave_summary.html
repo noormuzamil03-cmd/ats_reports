@@ -1,0 +1,78 @@
+<style>
+    .rls { font-family: Arial, Helvetica, sans-serif; color: #111; }
+    .rls .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #16233A; padding-bottom: 6px; margin-bottom: 8px; }
+    .rls .head img { height: 46px; }
+    .rls .title { background: #16233A; color: #fff; font-weight: 700; letter-spacing: 1px; padding: 3px 16px; border-radius: 3px; font-size: 14px; }
+    .rls .meta { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 8px; }
+    .rls table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .rls th { background: #e8edf5; color: #16233A; border: 1px solid #9aa5b5; padding: 5px 6px; text-align: left; }
+    .rls td { border: 1px solid #9aa5b5; padding: 4px 6px; }
+    .rls td.n, .rls th.n { text-align: right; }
+    .rls tr.tot td { font-weight: 700; background: #f3f5f9; }
+    .rls .neg { color: #c92a2a; font-weight: 700; }
+    .rls .sign { display: flex; justify-content: space-between; gap: 30px; margin-top: 50px; font-size: 12px; }
+    .rls .sign div { flex: 1; text-align: center; border-top: 1px solid #111; padding-top: 3px; }
+</style>
+
+{%
+    var T = { a: 0, w: 0, r: 0 };
+    var n = 0;
+    var f = function (v) { return format_number(v || 0, null, 1); };
+%}
+
+<div class="rls">
+    <div class="head">
+        <img src="/files/atslogo.png" onerror="this.style.visibility='hidden'">
+        <div class="title">REMAINING LEAVE SUMMARY</div>
+    </div>
+    <div class="meta">
+        <span><b>Period:</b> {%= frappe.datetime.str_to_user(filters.from_date) %} to {%= frappe.datetime.str_to_user(filters.to_date) %}</span>
+        <span>
+            {% if (filters.department) { %}<b>Department:</b> {%= filters.department %} &nbsp; {% } %}
+            {% if (filters.branch) { %}<b>Branch:</b> {%= filters.branch %} &nbsp; {% } %}
+            <b>Printed:</b> {%= frappe.datetime.str_to_user(frappe.datetime.get_today()) %}
+        </span>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th style="width:5%">#</th>
+                <th style="width:13%">Employee ID</th>
+                <th>Employee Name</th>
+                <th class="n" style="width:17%">Total Leaves Allocated</th>
+                <th class="n" style="width:15%">Leaves With Pay</th>
+                <th class="n" style="width:15%">Remaining Leaves</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for (var i = 0; i < data.length; i++) {
+            var r = data[i];
+            if (!r.employee) { continue; }
+            n++;
+            T.a += flt(r.total_allocated); T.w += flt(r.leave_with_pay); T.r += flt(r.remaining);
+        %}
+            <tr>
+                <td>{%= n %}</td>
+                <td>{%= r.employee %}</td>
+                <td>{%= r.employee_name %}</td>
+                <td class="n">{%= f(r.total_allocated) %}</td>
+                <td class="n">{%= f(r.leave_with_pay) %}</td>
+                <td class="n {%= r.remaining < 0 ? 'neg' : '' %}">{%= f(r.remaining) %}</td>
+            </tr>
+        {% } %}
+            <tr class="tot">
+                <td colspan="3">Total ({%= n %} employees)</td>
+                <td class="n">{%= f(T.a) %}</td>
+                <td class="n">{%= f(T.w) %}</td>
+                <td class="n">{%= f(T.r) %}</td>
+            </tr>
+        </tbody>
+    </table>
+
+    <div class="sign">
+        <div>Prepared By</div>
+        <div>HR Manager</div>
+        <div>Approved By</div>
+    </div>
+</div>

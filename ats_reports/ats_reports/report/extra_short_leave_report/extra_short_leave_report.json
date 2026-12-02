@@ -1,0 +1,61 @@
+{
+ "add_total_row": 0,
+ "add_translate_data": 0,
+ "columns": [],
+ "creation": "2026-11-30 10:31:43.237410",
+ "disabled": 0,
+ "docstatus": 0,
+ "doctype": "Report",
+ "filters": [],
+ "idx": 0,
+ "is_standard": "Yes",
+ "letterhead": null,
+ "modified": "2026-11-30 10:31:43.237410",
+ "modified_by": "Administrator",
+ "module": "Ats Reports",
+ "name": "Extra Short Leave Report",
+ "owner": "Administrator",
+ "prepared_report": 0,
+ "ref_doctype": "Employee",
+ "report_name": "Extra Short Leave Report",
+ "report_type": "Script Report",
+ "roles": [
+  {
+   "role": "Employee"
+  },
+  {
+   "role": "HR Manager"
+  },
+  {
+   "role": "HR User"
+  },
+  {
+   "role": "Auditor"
+  },
+  {
+   "role": "Gate User"
+  },
+  {
+   "role": "Medical User"
+  },
+  {
+   "role": "Interviewer"
+  },
+  {
+   "role": "Loan User"
+  },
+  {
+   "role": "Attendance User"
+  },
+  {
+   "role": "Work Order User"
+  },
+  {
+   "role": "Cash User"
+  },
+  {
+   "role": "Payroll User"
+  }
+ ],
+ "timeout": 0
+}
