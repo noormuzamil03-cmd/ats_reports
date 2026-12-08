@@ -22,13 +22,91 @@ frappe.query_reports["Attendance Audit Report"] = {
 			.then((changed) => { if (changed) window.location.reload(); })
 			.catch(() => {});
 		report.page.add_inner_button(__("Print"), () => attendance_audit_print(report)).addClass("btn-primary");
+		report.page.add_inner_button(__("Run Tool"), () => attendance_audit_run_tool(report)).addClass("btn-warning");
+
+		// show the result when the background job finishes, then refresh the report
+		frappe.realtime.off("attendance_audit_tool_done");
+		frappe.realtime.on("attendance_audit_tool_done", (r) => attendance_audit_tool_result(report, r));
 	},
 };
+
+const AUDIT_TOOL = "ats_reports.ats_reports.report.attendance_audit_report.attendance_audit_tool.run_tool";
+
+function attendance_audit_run_tool(report) {
+	frappe.prompt(
+		[
+			{
+				fieldname: "date",
+				label: __("Date"),
+				fieldtype: "Date",
+				reqd: 1,
+				default: report.get_filter_value("to_date") || frappe.datetime.get_today(),
+				description: __("Fixes only this day's Absent records that have both IN and OUT punches"),
+			},
+			{
+				fieldname: "preview",
+				label: __("Preview only (no changes are saved)"),
+				fieldtype: "Check",
+				default: 0,
+			},
+		],
+		(v) => {
+			frappe.call({
+				method: AUDIT_TOOL,
+				args: { date: v.date, preview: v.preview ? 1 : 0 },
+				freeze: true,
+				freeze_message: __("Starting tool..."),
+				callback: () => {
+					frappe.show_alert(
+						{
+							message: __("Tool is running for {0}{1}. The result will appear here when it finishes.", [
+								frappe.datetime.str_to_user(v.date),
+								v.preview ? __(" (preview only)") : "",
+							]),
+							indicator: "orange",
+						},
+						10
+					);
+				},
+			});
+		},
+		__("Run Tool"),
+		__("Run")
+	);
+}
+
+function attendance_audit_tool_result(report, r) {
+	const e = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
+	const list = (title, items) =>
+		items && items.length
+			? `<p><b>${title} (${items.length})</b></p><div style="max-height:260px;overflow:auto;font-family:monospace;font-size:12px;border:1px solid var(--border-color);padding:6px">${items
+					.map((x) => e(x))
+					.join("<br>")}</div>`
+			: "";
+	const counts = Object.entries(r.counts || {})
+		.map(([k, v]) => `<tr><td>${e(k)}</td><td style="text-align:right"><b>${v}</b></td></tr>`)
+		.join("");
+
+	let html = `<p>Date: <b>${e(frappe.datetime.str_to_user(r.date))}</b> &nbsp;|&nbsp; Absent records: <b>${r.absent_total ?? 0}</b>
+		${r.preview ? " &nbsp;|&nbsp; <b>PREVIEW (nothing was saved)</b>" : ""}</p>`;
+	if (r.error) html += `<p class="text-danger"><b>Error:</b><br><code>${e(r.error)}</code></p>`;
+	html += `<table class="table table-bordered table-sm"><tbody>${counts}</tbody></table>`;
+	html += list(r.preview ? "Will be fixed" : "Fixed", r.lines);
+	html += list("REVIEW: check manually (left unchanged)", r.review);
+
+	frappe.msgprint({
+		title: r.preview ? __("Run Tool: Preview") : __("Run Tool: Done"),
+		message: html,
+		wide: true,
+		indicator: r.error ? "red" : r.preview ? "blue" : "green",
+	});
+	if (!r.preview) report.refresh();
+}
 
 function attendance_audit_print(report) {
 	const rows = (report.data || []).filter((r) => r && r.attendance);
 	if (!rows.length) {
-		frappe.msgprint(__("Print ke liye koi record nahi hai."));
+		frappe.msgprint(__("There are no records to print."));
 		return;
 	}
 	const f = report.get_filter_values() || {};
